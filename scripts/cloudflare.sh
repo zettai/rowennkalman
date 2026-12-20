@@ -17,12 +17,10 @@ case "${1:-}" in
   purge)
     shift
     [ $# -gt 0 ] || { echo "usage: $0 purge <url>..." >&2; exit 2; }
-    # The cache is per hostname and each host lives in its own zone, so purge each URL in the
-    # zone of its host. img.tomas-tello.stream stays until it is retired (docs/IMAGES.md).
+    # The cache is per hostname, so a URL is purged in the zone of its host.
     for url in "$@"; do
       case "$url" in
         https://img.rowennkalman.com/*) zone="a29576aeacdb46c6bbd98af185bc5ff7" ;;   # rowennkalman.com
-        https://img.tomas-tello.stream/*) zone="79515047704d48b1ba52f1655741ca91" ;; # tomas-tello.stream
         *) echo "not an image-CDN URL: $url" >&2; exit 2 ;;
       esac
       body=$(python3 -c 'import json,sys; print(json.dumps({"files": [sys.argv[1]]}))' "$url")

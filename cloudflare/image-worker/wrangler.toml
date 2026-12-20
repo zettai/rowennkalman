@@ -6,7 +6,6 @@ account_id = "a0b1369083ee4c1b4afb75bafb927643"
 workers_dev = false
 routes = [
   { pattern = "img.rowennkalman.com", custom_domain = true },
-  { pattern = "img.tomas-tello.stream", custom_domain = true },
 ]
 
 [vars]

@@ -59,16 +59,15 @@ Netlify's image CDN (`/_next/image`). Nothing breaks; it is just slower.
 | Name | Where | What |
 |---|---|---|
 | `ROWENNKALMAN_IMAGE_CDN_URL` | Netlify env, production context, **not secret** | `https://img.rowennkalman.com` (was `https://img.tomas-tello.stream` until 2026-10-27). **The off switch**: unset it (and redeploy) and every picture goes back to the old way. |
-| Cloudflare API token | macOS Keychain, item `rowennkalman-cloudflare-token` | Used by `scripts/cloudflare.sh`. **Expires 2027-09-30.** Scopes (nothing else, so it cannot touch the tunnel, Access or DNS): Account → Workers Scripts → Edit; Account → Workers R2 Storage → Edit and Account → Account Analytics → Read (both added 2026-11-04); Zone → Workers Routes → Edit; Zone → Cache Purge → Purge; Zone → Zone → Read. Zone resources: **All zones** in the account (checked 2026-10-27; it sees `rowennkalman.com` and `tomas-tello.stream`, the only two). The scopes, not the zone list, are what keep it off DNS. No IP filter (home IP changes). |
+| Cloudflare API token | macOS Keychain, item `rowennkalman-cloudflare-token` | Used by `scripts/cloudflare.sh`. **Expires 2027-09-30.** Scopes (nothing else, so it cannot touch the tunnel, Access or DNS): Account → Workers Scripts → Edit; Account → Workers R2 Storage → Edit and Account → Account Analytics → Read (both added 2026-11-04); Zone → Workers Routes → Edit; Zone → Cache Purge → Purge; Zone → Zone → Read; Zone → Analytics → Read (added 2026-12-19, to read traffic by hostname). Zone resources: **All zones** in the account (checked 2026-10-27; it sees `rowennkalman.com` and `tomas-tello.stream`, the only two). The scopes, not the zone list, are what keep it off DNS. No IP filter (home IP changes). |
 | Netlify token | Keychain, `rowennkalman-netlify-token` | `scripts/netlify.sh` (logs, purge of cached pages). Shown in Netlify as `claude-rowennkalman-debug`. **Expires 2026-12-28** (Netlify's date). |
 | Bucket keys | Netlify env + `.env.local` on Luis's Mac (**production**) | The upload function and the scripts. |
 | Worker config | `cloudflare/image-worker/wrangler.toml` | account id, `ORIGIN` (the bucket URL), the custom domain. Not secret. |
 
-Cloudflare side (Luis's account): Worker `rowennkalman-images` with custom domains
-`img.rowennkalman.com` (zone `rowennkalman.com`, since 2026-10-27) and `img.tomas-tello.stream`
-(zone `tomas-tello.stream`, the old host, kept at least 30 days for old links; then remove its
-route from `wrangler.toml`, redeploy, and delete its leftover certificate by hand). Cloudflare
-created each DNS record and certificate. It is **not** a tunnel route; leave it alone when tidying the tunnel.
+Cloudflare side (Luis's account): Worker `rowennkalman-images` with the custom domain
+`img.rowennkalman.com` (zone `rowennkalman.com`, since 2026-10-27). The first host,
+`img.tomas-tello.stream`, was retired on 2026-12-19: its route and DNS record are gone and it no
+longer answers. Cloudflare created the DNS record and certificate. It is **not** a tunnel route; leave it alone when tidying the tunnel.
 
 ## Runbooks
 
@@ -135,8 +134,7 @@ after deploying a Worker change or if R2 was emptied.
 scripts/cloudflare.sh purge https://img.rowennkalman.com/art/<id>-640.webp [more URLs]
 ```
 
-Each URL is purged in its own host's zone. While the old host is still up, purge the same paths
-on `img.tomas-tello.stream` too: the cache is per hostname.
+The cache is per hostname; only `img.rowennkalman.com` serves pictures now.
 
 Only needed after `--force` (the backfill does it) or if a file was replaced by hand.
 
@@ -164,9 +162,8 @@ that served them. Unlikely to matter; when it does:
 
    ```
    id=<the id>
-   for h in img.rowennkalman.com img.tomas-tello.stream; do   # both until the old host is retired
-     scripts/cloudflare.sh purge https://$h/art/$id.jpg https://$h/art/$id-{640,960,1280,1920}.webp
-   done
+   h=img.rowennkalman.com
+   scripts/cloudflare.sh purge https://$h/art/$id.jpg https://$h/art/$id-{640,960,1280,1920}.webp
    ```
 5. Check: each of those URLs now answers 404
    (`curl -s -o /dev/null -w '%{http_code}\n' <url>`).
